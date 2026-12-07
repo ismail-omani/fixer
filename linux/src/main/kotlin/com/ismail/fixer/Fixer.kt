@@ -13,7 +13,7 @@ import com.ismail.fixer.ui.FixerTheme
 import org.jetbrains.skia.Image
 
 object Fixer {
-    const val VERSION = "1.0.0"
+    const val VERSION = "1.0.1"
 
     @JvmStatic
     fun main(args: Array<String>) {

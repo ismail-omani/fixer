@@ -312,7 +312,7 @@ class FixerApi(
         header("Accept", "application/json")
         header("Accept-Language", "ru")
         header("X-Device-Name", "Fixer Linux")
-        header("User-Agent", "Fixer/1.0.0 (Linux x86_64)")
+        header("User-Agent", "Fixer/${SelfUpdater.APP_VERSION} (Linux x86_64)")
         if (authenticated) {
             tokenProvider().takeIf { it.isNotBlank() }?.let { header("Authorization", "Bearer $it") }
         }
