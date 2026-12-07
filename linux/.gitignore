@@ -1,5 +1,18 @@
+# Legacy Electron dependencies (not used by the native client)
 node_modules/
+
+# Gradle / Kotlin
+.gradle/
+.kotlin/
+build/
+out/
+
+# Native distributions
 dist/
 release/
-build/
 *.AppImage
+
+# Local settings, tokens and OS files
+local/
+*.log
+.DS_Store

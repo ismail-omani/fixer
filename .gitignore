@@ -17,3 +17,5 @@ android/local.properties
 android/captures/
 *.apk
 *.AppImage
+dist/
+squashfs-root/
