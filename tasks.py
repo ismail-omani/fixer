@@ -5,6 +5,8 @@ import secrets
 import shutil
 import string
 
+import fcntl
+
 import db
 import users
 
@@ -40,8 +42,12 @@ def _sanitize_title(title):
 
 def _write_meta(meta):
     path = os.path.join(task_dir(meta["id"]), "meta.json")
-    with open(path, "w", encoding="utf-8") as f:
+    temporary = path + "." + secrets.token_hex(6) + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(temporary, path)
 
 
 def load_task(task_id):
@@ -79,19 +85,27 @@ def _write_body(meta, title, text):
     meta["body_file"] = fname
 
 
-def _save_uploads(meta, uploads):
-    if not uploads:
-        return
-    d = task_dir(meta["id"])
-    files_dir = os.path.join(d, "files")
-    os.makedirs(files_dir, exist_ok=True)
-    for up in uploads:
+def _prepare_uploads(uploads):
+    """Read and validate every upload before changing the task on disk."""
+    prepared = []
+    for up in uploads or []:
         if not up or not up.filename:
             continue
         data = up.read()
         if len(data) > MAX_FILE_SIZE:
-            continue
-        name = _safe_filename(up.filename)
+            return None, "errors.file_too_big"
+        prepared.append((up.filename, data))
+    return prepared, None
+
+
+def _save_uploads(meta, prepared):
+    if not prepared:
+        return
+    d = task_dir(meta["id"])
+    files_dir = os.path.join(d, "files")
+    os.makedirs(files_dir, exist_ok=True)
+    for filename, data in prepared:
+        name = _safe_filename(filename)
         base, ext = os.path.splitext(name)
         path = os.path.join(files_dir, name)
         n = 1
@@ -106,6 +120,9 @@ def create_task(author, title, text, uploads):
     title = (title or "").strip()
     if not title:
         return None, "errors.title_required"
+    prepared, upload_error = _prepare_uploads(uploads)
+    if upload_error:
+        return None, upload_error
     os.makedirs(TASKS_DIR, exist_ok=True)
     task_id = gen_id()
     while os.path.exists(task_dir(task_id)):
@@ -124,7 +141,7 @@ def create_task(author, title, text, uploads):
     }
     _write_body(meta, title, text)
     _write_meta(meta)
-    _save_uploads(meta, uploads)
+    _save_uploads(meta, prepared)
     return task_id, None
 
 
@@ -139,6 +156,9 @@ def update_task(task_id, author, title, text, uploads, delete_files):
     title = (title or "").strip()
     if not title:
         return "errors.title_required"
+    prepared, upload_error = _prepare_uploads(uploads)
+    if upload_error:
+        return upload_error
     meta["title"] = title
     _write_body(meta, title, text)
     _write_meta(meta)
@@ -150,7 +170,7 @@ def update_task(task_id, author, title, text, uploads, delete_files):
             path = os.path.join(files_dir, safe)
             if os.path.isfile(path) and os.path.basename(path) == safe:
                 os.remove(path)
-    _save_uploads(meta, uploads)
+    _save_uploads(meta, prepared)
     return None
 
 
@@ -181,23 +201,30 @@ def is_refused(task, username):
 
 
 def respond(task_id, username):
-    meta = load_task(task_id)
-    if not meta:
+    directory = task_dir(task_id)
+    if not os.path.isdir(directory):
         return "errors.task_not_found"
-    if meta["status"] != "active":
-        return "errors.booked"
-    if meta["author"] == username:
-        return "errors.not_allowed"
-    if is_refused(meta, username):
-        return "errors.refused"
-    meta["status"] = "booked"
-    meta["booked_by"] = username
-    meta["completion"] = {"requested_by": None}
-    _write_meta(meta)
-    author_id = db.get_user_id(meta["author"])
-    if author_id:
-        users.add_notification(author_id, "notify.respond", user=username, title=meta["title"])
-    return None
+    # Web/API workers may run in different processes. Serialize the
+    # read-check-write transition so only one executor can book a task.
+    with open(os.path.join(directory, ".respond.lock"), "a") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        meta = load_task(task_id)
+        if not meta:
+            return "errors.task_not_found"
+        if meta["status"] != "active":
+            return "errors.booked"
+        if meta["author"] == username:
+            return "errors.not_allowed"
+        if is_refused(meta, username):
+            return "errors.refused"
+        meta["status"] = "booked"
+        meta["booked_by"] = username
+        meta["completion"] = {"requested_by": None}
+        _write_meta(meta)
+        author_id = db.get_user_id(meta["author"])
+        if author_id:
+            users.add_notification(author_id, "notify.respond", user=username, title=meta["title"])
+        return None
 
 
 def refuse_executor(task_id, author, username, reason):

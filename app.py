@@ -47,6 +47,9 @@ import users
 BASE = os.path.dirname(os.path.abspath(__file__))
 
 app = Flask(__name__)
+if os.environ.get("FIXER_TRUST_PROXY", "").lower() in ("1", "true", "yes"):
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.secret_key = os.urandom(32)
 app.config["MAX_CONTENT_LENGTH"] = 30 * 1024 * 1024
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get("FIXER_HTTPS", "").lower() in ("1", "true", "yes")

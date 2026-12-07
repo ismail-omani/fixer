@@ -1,5 +1,6 @@
 import io
 import tempfile
+import threading
 import unittest
 
 import app as fixer_app
@@ -18,7 +19,7 @@ class ApiV1Test(unittest.TestCase):
         users.U_DIR = self.tmp.name + "/u"
         chat.CHAT_FILES_DIR = self.tmp.name + "/chat_files"
         db.init_db()
-        auth._login_attempts.clear()
+        auth.clear_login_failures("127.0.0.1")
         fixer_app.app.config.update(TESTING=True)
         self.client = fixer_app.app.test_client()
 
@@ -164,6 +165,77 @@ class ApiV1Test(unittest.TestCase):
         self.assertTrue(notes)
         deleted = self.client.delete(f"/api/v1/notifications/{notes[0]['id']}", headers=self.headers(alice))
         self.assertEqual(deleted.status_code, 200)
+
+    def test_patch_large_upload_and_case_canonicalization(self):
+        alice = self.register("AliceCase")
+        created = self.client.post("/api/v1/tasks", headers=self.headers(alice), json={
+            "title": "Original title", "text": "Original body",
+        })
+        task_id = created.get_json()["task"]["id"]
+        patched = self.client.patch(f"/api/v1/tasks/{task_id}", headers=self.headers(alice), json={"title": "New title"})
+        self.assertEqual(patched.status_code, 200)
+        self.assertEqual(patched.get_json()["task"]["body"], "Original body")
+        patched = self.client.patch(f"/api/v1/tasks/{task_id}", headers=self.headers(alice), json={"text": "New body"})
+        self.assertEqual(patched.get_json()["task"]["title"], "New title")
+
+        too_big = io.BytesIO(b"x" * (26 * 1024 * 1024))
+        rejected = self.client.post("/api/v1/tasks", headers=self.headers(alice), data={
+            "title": "Must not exist", "files": (too_big, "huge.bin"),
+        }, content_type="multipart/form-data")
+        self.assertEqual(rejected.status_code, 413)
+        self.assertEqual(rejected.get_json()["error"]["code"], "file_too_big")
+        self.assertEqual(len(tasks.list_tasks({"active", "booked", "completed"})), 1)
+
+        unchanged = self.client.patch(f"/api/v1/tasks/{task_id}", headers=self.headers(alice), data={
+            "title": "Must not be saved", "files": (io.BytesIO(b"x" * (26 * 1024 * 1024)), "huge.bin"),
+        }, content_type="multipart/form-data")
+        self.assertEqual(unchanged.status_code, 413)
+        current = tasks.load_task(task_id)
+        self.assertEqual(current["title"], "New title")
+        self.assertEqual(current["body"], "New body")
+
+        profile = self.client.get("/api/v1/users/alicecase?tab=posted", headers=self.headers(alice))
+        self.assertEqual(profile.status_code, 200)
+        self.assertTrue(profile.get_json()["is_self"])
+        self.assertEqual(profile.get_json()["user"]["username"], "AliceCase")
+        self.assertEqual(len(profile.get_json()["tasks"]), 1)
+        self.assertTrue(profile.get_json()["contacts"])
+        self.assertIn("/users/AliceCase/avatar", profile.get_json()["avatar_url"])
+
+    def test_only_one_executor_can_book_concurrently(self):
+        self.register("author_race")
+        self.register("executor_one")
+        self.register("executor_two")
+        task_id, error = tasks.create_task("author_race", "Race task", "one booking only", [])
+        self.assertIsNone(error)
+        barrier = threading.Barrier(3)
+        results = []
+        results_lock = threading.Lock()
+
+        def respond(username):
+            barrier.wait()
+            result = tasks.respond(task_id, username)
+            with results_lock:
+                results.append(result)
+
+        first = threading.Thread(target=respond, args=("executor_one",))
+        second = threading.Thread(target=respond, args=("executor_two",))
+        first.start()
+        second.start()
+        barrier.wait()
+        first.join()
+        second.join()
+        self.assertEqual(results.count(None), 1, results)
+        self.assertEqual(results.count("errors.booked"), 1, results)
+        self.assertEqual(tasks.load_task(task_id)["status"], "booked")
+
+    def test_login_rate_limit_uses_shared_database(self):
+        self.register("limited_user")
+        for _ in range(5):
+            response = self.client.post("/api/v1/auth/login", json={"username": "limited_user", "password": "bad"})
+            self.assertEqual(response.status_code, 401)
+        blocked = self.client.post("/api/v1/auth/login", json={"username": "limited_user", "password": "secret1"})
+        self.assertEqual(blocked.status_code, 429)
 
 
 if __name__ == "__main__":

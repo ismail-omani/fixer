@@ -53,7 +53,7 @@ pip3.12 install --user -r deploy/pythonanywhere/requirements-pa.txt
 
 ```bash
 cd ~/fixer
-echo "FIXER_HTTPS=1" > .env
+printf 'FIXER_HTTPS=1\nFIXER_TRUST_PROXY=1\n' > .env
 cat .env
 ```
 
@@ -76,6 +76,7 @@ if path not in sys.path:
     sys.path.insert(0, path)
 
 os.environ.setdefault("FIXER_HTTPS", "1")
+os.environ.setdefault("FIXER_TRUST_PROXY", "1")
 
 from app import app as application
 ```
@@ -95,7 +96,13 @@ from app import app as application
 https://твойлогин.pythonanywhere.com
 ```
 
-Должна открыться страница регистрации Fixer.
+Должна открыться страница регистрации Fixer. Для нативного desktop-клиента дополнительно проверь API:
+
+```bash
+curl https://fixer.pythonanywhere.com/api/v1/health
+```
+
+Ожидаемый ответ: `{"ok":true,"api":"v1"}`.
 
 Посмотреть ошибки: **Web** → твоё приложение → раздел **Error log** (внизу).
 

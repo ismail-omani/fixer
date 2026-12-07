@@ -14,7 +14,6 @@ SESSION_TTL_DAYS = 30
 MAX_PASSWORD_LEN = 128
 LOGIN_RATE_LIMIT = 5
 LOGIN_RATE_WINDOW = 60
-_login_attempts = {}
 
 
 def _now():
@@ -185,14 +184,26 @@ def revoke_api_token(token):
 
 def login_rate_ok(ip):
     now = time.time()
-    attempts = [t for t in _login_attempts.get(ip, []) if now - t < LOGIN_RATE_WINDOW]
-    _login_attempts[ip] = attempts
-    return len(attempts) < LOGIN_RATE_LIMIT
+    conn = db.get_db()
+    conn.execute("DELETE FROM login_attempts WHERE attempted_at < ?", (now - LOGIN_RATE_WINDOW,))
+    row = conn.execute(
+        "SELECT COUNT(*) AS count FROM login_attempts WHERE ip = ? AND attempted_at >= ?",
+        (ip, now - LOGIN_RATE_WINDOW),
+    ).fetchone()
+    conn.commit()
+    conn.close()
+    return row["count"] < LOGIN_RATE_LIMIT
 
 
 def record_login_failure(ip):
-    _login_attempts.setdefault(ip, []).append(time.time())
+    conn = db.get_db()
+    conn.execute("INSERT INTO login_attempts (ip, attempted_at) VALUES (?, ?)", (ip, time.time()))
+    conn.commit()
+    conn.close()
 
 
 def clear_login_failures(ip):
-    _login_attempts.pop(ip, None)
+    conn = db.get_db()
+    conn.execute("DELETE FROM login_attempts WHERE ip = ?", (ip,))
+    conn.commit()
+    conn.close()

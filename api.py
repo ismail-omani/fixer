@@ -19,6 +19,12 @@ import users
 bp = Blueprint("api", __name__, url_prefix="/api/v1")
 
 
+@bp.after_request
+def api_no_store(resp):
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
 # ---------- responses and validation ----------
 
 def _lang():
@@ -27,6 +33,8 @@ def _lang():
 
 def _error(key, status=400, message=None):
     code = key.removeprefix("errors.")
+    if not message and key == "errors.file_too_big":
+        message = i18n.translate(_lang(), key, size=25)
     text = message or i18n.translate(_lang(), key)
     return jsonify({"error": {"code": code, "message": text}}), status
 
@@ -213,8 +221,13 @@ def api_task_create():
 @require_auth
 def api_task_update(task_id):
     data = _json()
-    title = request.form.get("title", str(data.get("title", ""))).strip()
-    text = request.form.get("text", str(data.get("text", "")))
+    existing = tasks.load_task(task_id) if request.method == "PATCH" else None
+    if request.method == "PATCH" and not existing:
+        return _error("errors.task_not_found", 404)
+    default_title = existing["title"] if existing else ""
+    default_text = existing["body"] if existing else ""
+    title = request.form.get("title", str(data.get("title", default_title))).strip()
+    text = request.form.get("text", str(data.get("text", default_text)))
     uploads = request.files.getlist("files")
     delete_files = request.form.getlist("delete_files")
     if not delete_files and isinstance(data.get("delete_files"), list):
@@ -332,21 +345,22 @@ def api_user_profile(username):
     row = db.get_user(username)
     if not row:
         return _error("chat.not_found", 404)
+    canonical = row["username"]
     tab = request.args.get("tab", "inprogress")
     if tab not in ("inprogress", "completed", "posted"):
         tab = "inprogress"
     if tab == "inprogress":
-        user_tasks = tasks.user_tasks(username, "executor", {"booked"})
+        user_tasks = tasks.user_tasks(canonical, "executor", {"booked"})
     elif tab == "completed":
-        user_tasks = tasks.user_tasks(username, "executor", {"completed"})
+        user_tasks = tasks.user_tasks(canonical, "executor", {"completed"})
     else:
-        user_tasks = tasks.user_tasks(username, "author", {"active", "booked", "completed"})
-    is_self = g.api_user["username"] == username
+        user_tasks = tasks.user_tasks(canonical, "author", {"active", "booked", "completed"})
+    is_self = g.api_user["username"].lower() == canonical.lower()
     return jsonify({
         "user": _public_user(row),
         "is_self": is_self,
-        "contacts": users.read_contacts(username),
-        "avatar_url": f"/api/v1/users/{username}/avatar",
+        "contacts": users.read_contacts(canonical),
+        "avatar_url": f"/api/v1/users/{canonical}/avatar",
         "tasks": [_task_summary(t) for t in user_tasks],
         "tab": tab,
     })
@@ -356,10 +370,12 @@ def api_user_profile(username):
 @require_auth
 def api_user_avatar(username):
     from flask import Response
-    path = users.avatar_path(username)
+    row = db.get_user(username)
+    canonical = row["username"] if row else username
+    path = users.avatar_path(canonical)
     if path:
-        return send_from_directory(users.user_folder(username), os.path.basename(path))
-    return Response(users.default_avatar_svg(username), mimetype="image/svg+xml")
+        return send_from_directory(users.user_folder(canonical), os.path.basename(path))
+    return Response(users.default_avatar_svg(canonical), mimetype="image/svg+xml")
 
 
 @bp.put("/users/me/contacts")
