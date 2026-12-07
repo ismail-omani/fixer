@@ -1,6 +1,8 @@
+import hashlib
 import os
 import re
 import secrets
+import time
 from datetime import datetime, timedelta, timezone
 
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -10,6 +12,9 @@ import db
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{1,32}$")
 SESSION_TTL_DAYS = 30
 MAX_PASSWORD_LEN = 128
+LOGIN_RATE_LIMIT = 5
+LOGIN_RATE_WINDOW = 60
+_login_attempts = {}
 
 
 def _now():
@@ -118,3 +123,76 @@ def set_cookie(resp, sid):
 def clear_cookie(resp):
     resp.delete_cookie("sid")
     return resp
+
+
+# ---------- API bearer tokens ----------
+
+def _api_token_hash(token):
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def create_api_token(user_id, device_name="Linux"):
+    token = secrets.token_urlsafe(48)
+    name = (device_name or "Linux").strip()[:80] or "Linux"
+    conn = db.get_db()
+    conn.execute(
+        "INSERT INTO api_tokens (token_hash, user_id, device_name, created_at, last_used_at) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (_api_token_hash(token), user_id, name, _iso(_now()), _iso(_now())),
+    )
+    conn.commit()
+    conn.close()
+    return token
+
+
+def load_api_token(token):
+    if not token:
+        return None
+    conn = db.get_db()
+    row = conn.execute(
+        "SELECT t.id AS token_id, u.id AS uid, u.username AS username "
+        "FROM api_tokens t JOIN users u ON u.id = t.user_id "
+        "WHERE t.token_hash = ? AND t.revoked_at IS NULL",
+        (_api_token_hash(token),),
+    ).fetchone()
+    if not row:
+        conn.close()
+        return None
+    # Пишем last_used_at не чаще раза в пять минут: чат опрашивается часто.
+    conn.execute(
+        "UPDATE api_tokens SET last_used_at = ? WHERE id = ? "
+        "AND (last_used_at IS NULL OR last_used_at < ?)",
+        (_iso(_now()), row["token_id"], _iso(_now() - timedelta(minutes=5))),
+    )
+    conn.commit()
+    conn.close()
+    return {"id": row["uid"], "username": row["username"], "token_id": row["token_id"]}
+
+
+def revoke_api_token(token):
+    if not token:
+        return
+    conn = db.get_db()
+    conn.execute(
+        "UPDATE api_tokens SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL",
+        (_iso(_now()), _api_token_hash(token)),
+    )
+    conn.commit()
+    conn.close()
+
+
+# ---------- shared login rate limit ----------
+
+def login_rate_ok(ip):
+    now = time.time()
+    attempts = [t for t in _login_attempts.get(ip, []) if now - t < LOGIN_RATE_WINDOW]
+    _login_attempts[ip] = attempts
+    return len(attempts) < LOGIN_RATE_LIMIT
+
+
+def record_login_failure(ip):
+    _login_attempts.setdefault(ip, []).append(time.time())
+
+
+def clear_login_failures(ip):
+    _login_attempts.pop(ip, None)

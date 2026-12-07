@@ -1,5 +1,4 @@
 import os
-import time
 from functools import wraps
 
 
@@ -37,6 +36,7 @@ from flask import (
     url_for,
 )
 
+import api
 import auth
 import chat
 import db
@@ -52,6 +52,8 @@ app.config["MAX_CONTENT_LENGTH"] = 30 * 1024 * 1024
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get("FIXER_HTTPS", "").lower() in ("1", "true", "yes")
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.register_blueprint(api.bp)
+api.register_error_handlers(app)
 
 ALLOWED_MD_TAGS = [
     "p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6",
@@ -65,11 +67,6 @@ ALLOWED_MD_ATTRS = {
     "pre": ["class"],
 }
 ALLOWED_MD_PROTOCOLS = ["http", "https", "mailto"]
-
-_login_attempts = {}
-LOGIN_RATE_LIMIT = 5
-LOGIN_RATE_WINDOW = 60
-
 
 @app.after_request
 def add_security_headers(resp):
@@ -168,22 +165,17 @@ def login():
     error = None
     if request.method == "POST":
         ip = request.remote_addr
-        now = time.time()
-        attempts = _login_attempts.get(ip, [])
-        attempts = [t for t in attempts if now - t < LOGIN_RATE_WINDOW]
-        if len(attempts) >= LOGIN_RATE_LIMIT:
+        if not auth.login_rate_ok(ip):
             error = "errors.too_many_attempts"
-            _login_attempts[ip] = attempts
         else:
             username = request.form.get("username", "").strip()
             password = request.form.get("password", "")
             row = auth.authenticate(username, password)
             if not row:
                 error = "errors.invalid_credentials"
-                attempts.append(now)
-                _login_attempts[ip] = attempts
+                auth.record_login_failure(ip)
             else:
-                _login_attempts.pop(ip, None)
+                auth.clear_login_failures(ip)
                 old_sid = request.cookies.get("sid")
                 if old_sid:
                     auth.delete_session(old_sid)
