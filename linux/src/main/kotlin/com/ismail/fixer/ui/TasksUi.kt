@@ -199,7 +199,7 @@ fun TasksScreen(app: FixerAppState) {
                 }
             }
 
-            Card(Modifier.weight(1f).fillMaxHeight()) {
+            Card(Modifier.weight(1f).fillMaxHeight(), colors = fixerCardColors()) {
                 when {
                     selectedId == null -> EmptyPane("Выберите задание", "Здесь появятся описание, файлы и доступные действия")
                     detailLoading -> LoadingPane("Загружаем задание…")
@@ -289,13 +289,31 @@ fun TasksScreen(app: FixerAppState) {
 
 @Composable
 private fun TaskStatus(status: String) {
-    val (label, color) = when (status) {
-        "booked" -> "В работе" to MaterialTheme.colorScheme.tertiaryContainer
-        "completed" -> "Завершено" to MaterialTheme.colorScheme.secondaryContainer
-        else -> "Открыто" to MaterialTheme.colorScheme.primaryContainer
+    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    val (label, background, foreground) = when (status) {
+        "booked" -> Triple(
+            "В работе",
+            if (dark) androidx.compose.ui.graphics.Color(0xFF392D17) else androidx.compose.ui.graphics.Color(0xFFFFF2D6),
+            if (dark) androidx.compose.ui.graphics.Color(0xFFF7C769) else androidx.compose.ui.graphics.Color(0xFF9A5B06),
+        )
+        "completed" -> Triple(
+            "Завершено",
+            if (dark) androidx.compose.ui.graphics.Color(0xFF192F50) else androidx.compose.ui.graphics.Color(0xFFE3EDFF),
+            if (dark) androidx.compose.ui.graphics.Color(0xFF94B8FF) else androidx.compose.ui.graphics.Color(0xFF1D56C7),
+        )
+        else -> Triple(
+            "Открыто",
+            if (dark) androidx.compose.ui.graphics.Color(0xFF153629) else androidx.compose.ui.graphics.Color(0xFFE3F6E9),
+            if (dark) androidx.compose.ui.graphics.Color(0xFF72D99A) else androidx.compose.ui.graphics.Color(0xFF15733A),
+        )
     }
-    Surface(color = color, shape = MaterialTheme.shapes.small) {
-        Text(label, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), style = MaterialTheme.typography.labelMedium)
+    Surface(color = background, shape = MaterialTheme.shapes.small) {
+        Text(
+            label,
+            Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+            color = foreground,
+            style = MaterialTheme.typography.labelMedium,
+        )
     }
 }
 
@@ -431,7 +449,7 @@ private fun TaskEditorDialog(
     }
 
     Dialog(onDismissRequest = { if (!busy) onDismiss() }) {
-        Card(Modifier.width(650.dp).heightIn(max = 720.dp)) {
+        Card(Modifier.width(650.dp).heightIn(max = 720.dp), colors = fixerCardColors()) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(if (existing == null) "Новое задание" else "Изменить задание", style = MaterialTheme.typography.headlineSmall)
                 OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Название") }, singleLine = true)
@@ -522,7 +540,7 @@ fun TopScreen(app: FixerAppState) {
                 else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(rows.size) { index ->
                         val row = rows[index]
-                        Card(Modifier.fillMaxWidth()) {
+                        Card(Modifier.fillMaxWidth(), colors = fixerCardColors()) {
                             Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("${index + 1}", Modifier.width(42.dp), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
                                 Text(row.username, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)

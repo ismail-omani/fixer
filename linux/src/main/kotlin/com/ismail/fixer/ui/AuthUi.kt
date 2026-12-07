@@ -45,7 +45,7 @@ fun AuthScreen(app: FixerAppState) {
     val password2 = remember { androidx.compose.runtime.mutableStateOf("") }
     val contacts = remember { mutableStateListOf(Contact("Telegram", "")) }
 
-    Surface(Modifier.fillMaxSize()) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -54,7 +54,7 @@ fun AuthScreen(app: FixerAppState) {
             Text("Fixer", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
             Text("Задания, исполнители и сообщения", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(20.dp))
-            Card(Modifier.width(480.dp)) {
+            Card(Modifier.width(480.dp), colors = fixerCardColors()) {
                 Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = !register.value, onClick = { register.value = false }, label = { Text("Вход") })

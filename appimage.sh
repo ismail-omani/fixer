@@ -4,7 +4,7 @@ set -euo pipefail
 
 DIR="$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd)"
 VERSION="$(grep -oP 'packageVersion\s*=\s*"\K[^"]+' "$DIR/linux/build.gradle.kts")"
-VERSION="${VERSION:-1.0.1}"
+VERSION="${VERSION:-1.0.2}"
 TOOLS="$DIR/dist/tools"
 APPIMAGETOOL="${APPIMAGETOOL:-$TOOLS/appimagetool-x86_64.AppImage}"
 APPDIR="$DIR/dist/appdir/fixer.AppDir"

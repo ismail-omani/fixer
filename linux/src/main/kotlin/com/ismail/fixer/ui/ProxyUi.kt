@@ -49,7 +49,7 @@ fun ProxyStartupScreen(
     onApply: (ProxySettings) -> Unit,
     onContinue: (ProxySettings) -> Unit,
 ) {
-    Surface(Modifier.fillMaxSize()) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -76,7 +76,7 @@ fun ProxySettingsDialog(
     onDismiss: () -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss) {
-        Card(Modifier.width(620.dp)) {
+        Card(Modifier.width(620.dp), colors = fixerCardColors()) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
                 Text("Настройки прокси", style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(16.dp))
@@ -137,7 +137,7 @@ private fun ProxyEditor(
         }
     }
 
-    Card(Modifier.width(560.dp)) {
+    Card(Modifier.width(560.dp), colors = fixerCardColors()) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Способ подключения", style = MaterialTheme.typography.titleMedium)
             ProxyMode.entries.forEach { item ->

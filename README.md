@@ -49,14 +49,14 @@ chmod +x install.sh
 Скачайте AppImage из релиза:
 
 ```bash
-chmod +x fixer-1.0.1-x86_64.AppImage
-./fixer-1.0.1-x86_64.AppImage
+chmod +x fixer-1.0.2-x86_64.AppImage
+./fixer-1.0.2-x86_64.AppImage
 ```
 
 Если в системе нет FUSE:
 
 ```bash
-./fixer-1.0.1-x86_64.AppImage --appimage-extract-and-run
+./fixer-1.0.2-x86_64.AppImage --appimage-extract-and-run
 ```
 
 Для работы готового AppImage Java не требуется.
@@ -132,7 +132,7 @@ python -m unittest discover -s tests -v
 ./appimage.sh
 ```
 
-Результат: `dist/fixer-1.0.1-x86_64.AppImage`.
+Результат: `dist/fixer-1.0.2-x86_64.AppImage`.
 
 ## Обновление сайта на PythonAnywhere
 

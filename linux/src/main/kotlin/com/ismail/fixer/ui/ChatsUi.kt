@@ -216,7 +216,7 @@ fun ChatsScreen(app: FixerAppState) {
             }
         }
 
-        Card(Modifier.weight(1f).fillMaxHeight()) {
+        Card(Modifier.weight(1f).fillMaxHeight(), colors = fixerCardColors()) {
             if (active == null) {
                 EmptyPane("Выберите разговор", "Или найдите пользователя для нового чата")
             } else {
@@ -313,7 +313,8 @@ private fun MessageBubble(message: ChatMessage, otherUsername: String, app: Fixe
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.mine) Arrangement.End else Arrangement.Start) {
         Surface(
             modifier = Modifier.widthIn(max = 520.dp),
-            color = if (message.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+            color = if (message.mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = if (message.mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
             shape = MaterialTheme.shapes.medium,
         ) {
             Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -329,6 +330,7 @@ private fun MessageBubble(message: ChatMessage, otherUsername: String, app: Fixe
                         fileName = name,
                         onDownload = { path -> app.api.downloadChatAttachment(otherUsername, name, path) },
                         onProxy = { app.showProxyDialog = true },
+                        contentColor = if (message.mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
                     )
                 }
                 Text(message.time.ifBlank { formatDate(message.createdAt) }, style = MaterialTheme.typography.labelSmall)
@@ -359,7 +361,7 @@ fun UserSearchDialog(app: FixerAppState, onDismiss: () -> Unit, onSelected: (Str
     LaunchedEffect(Unit) { search() }
 
     Dialog(onDismissRequest = onDismiss) {
-        Card(Modifier.width(560.dp).height(650.dp)) {
+        Card(Modifier.width(560.dp).height(650.dp), colors = fixerCardColors()) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Пользователи", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)

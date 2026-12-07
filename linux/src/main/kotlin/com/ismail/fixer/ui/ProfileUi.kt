@@ -122,7 +122,7 @@ fun ProfileScreen(app: FixerAppState) {
                         }
                     },
                 )
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth(), colors = fixerCardColors()) {
                     Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                         Surface(Modifier.size(96.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
                             if (avatar != null) {
@@ -141,7 +141,7 @@ fun ProfileScreen(app: FixerAppState) {
                 }
 
                 if (data.isSelf) {
-                    Card(Modifier.fillMaxWidth()) {
+                    Card(Modifier.fillMaxWidth(), colors = fixerCardColors()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Аватар", style = MaterialTheme.typography.titleMedium)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -178,7 +178,7 @@ fun ProfileScreen(app: FixerAppState) {
                         }
                     }
 
-                    Card(Modifier.fillMaxWidth()) {
+                    Card(Modifier.fillMaxWidth(), colors = fixerCardColors()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Контакты", style = MaterialTheme.typography.titleMedium)
                             contacts.forEachIndexed { index, contact ->
@@ -225,7 +225,7 @@ fun ProfileScreen(app: FixerAppState) {
                         }
                     }
                 } else {
-                    Card(Modifier.fillMaxWidth()) {
+                    Card(Modifier.fillMaxWidth(), colors = fixerCardColors()) {
                         Column(Modifier.padding(16.dp)) {
                             Text("Контакты", style = MaterialTheme.typography.titleMedium)
                             if (data.contacts.isEmpty()) Text("Контакты не указаны", Modifier.padding(top = 8.dp))
@@ -258,7 +258,7 @@ fun ProfileScreen(app: FixerAppState) {
 
 @Composable
 private fun ProfileTaskCard(task: TaskSummary) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth(), colors = fixerCardColors()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(task.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text("Статус: ${when (task.status) { "booked" -> "в работе"; "completed" -> "завершено"; else -> "открыто" }}")

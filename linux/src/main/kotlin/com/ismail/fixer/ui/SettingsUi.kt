@@ -74,7 +74,7 @@ fun SettingsScreen(app: FixerAppState) {
     ) {
         ScreenTitle("Настройки", "Fixer ${Fixer.VERSION} · ${app.currentUser?.username.orEmpty()}")
 
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth(), colors = fixerCardColors()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Подключение", style = MaterialTheme.typography.titleMedium)
                 val proxy = app.proxySettings
@@ -91,7 +91,7 @@ fun SettingsScreen(app: FixerAppState) {
             }
         }
 
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth(), colors = fixerCardColors()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Обновления", style = MaterialTheme.typography.titleMedium)
                 Text("Текущая версия: ${Fixer.VERSION}")
@@ -138,7 +138,7 @@ fun SettingsScreen(app: FixerAppState) {
             }
         }
 
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.fillMaxWidth(), colors = fixerCardColors()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Аккаунт", style = MaterialTheme.typography.titleMedium)
                 Text("Вы вошли как ${app.currentUser?.username.orEmpty()}")

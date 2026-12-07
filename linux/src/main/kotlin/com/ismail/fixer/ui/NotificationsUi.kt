@@ -98,7 +98,7 @@ fun NotificationsScreen(app: FixerAppState) {
                             Modifier.fillMaxWidth(),
                             colors = if (!notification.isRead) CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            ) else CardDefaults.cardColors(),
+                            ) else fixerCardColors(),
                         ) {
                             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Notifications, null, tint = MaterialTheme.colorScheme.primary)

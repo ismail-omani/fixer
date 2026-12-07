@@ -7,7 +7,7 @@ plugins {
 }
 
 group = "com.ismail.fixer"
-version = "1.0.1"
+version = "1.0.2"
 
 kotlin {
     jvmToolchain(17)
@@ -33,7 +33,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Deb)
             packageName = "fixer"
-            packageVersion = "1.0.1"
+            packageVersion = "1.0.2"
             description = "Fixer — задания, исполнители и сообщения"
             vendor = "Ismail"
 

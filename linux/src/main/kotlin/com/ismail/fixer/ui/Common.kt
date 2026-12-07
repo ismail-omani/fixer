@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -168,6 +170,7 @@ fun FileDownloadButton(
     fileName: String,
     onDownload: suspend (Path) -> ApiResult<Path>,
     onProxy: () -> Unit,
+    contentColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -191,19 +194,23 @@ fun FileDownloadButton(
 
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = ::start, enabled = !busy) {
+            TextButton(
+                onClick = ::start,
+                enabled = !busy,
+                colors = ButtonDefaults.textButtonColors(contentColor = contentColor),
+            ) {
                 if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                 else Icon(Icons.Default.Download, null, Modifier.size(18.dp))
                 Spacer(Modifier.size(6.dp))
                 Text(if (saved) "Скачать ещё раз" else "Скачать")
             }
-            if (saved) Text("Файл сохранён", color = MaterialTheme.colorScheme.primary)
+            if (saved) Text("Файл сохранён", color = contentColor)
         }
         error?.let {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             Row {
-                TextButton(onClick = ::start) { Text("Повторить") }
-                TextButton(onClick = onProxy) { Text("Настройки прокси") }
+                TextButton(onClick = ::start, colors = ButtonDefaults.textButtonColors(contentColor = contentColor)) { Text("Повторить") }
+                TextButton(onClick = onProxy, colors = ButtonDefaults.textButtonColors(contentColor = contentColor)) { Text("Настройки прокси") }
             }
         }
     }
