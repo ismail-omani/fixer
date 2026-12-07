@@ -2,7 +2,7 @@
 <html lang="{{ lang }}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}{{ t('site.name') }}{% endblock %}</title>
   <script>
     (function () {
@@ -12,14 +12,14 @@
       document.documentElement.dataset.theme = t;
     })();
   </script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='2026.12.07') }}">
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="logo" href="{{ url_for('index') }}">{{ t('site.name') }}</a>
     <div class="menubox">
-      <button class="hamburger" id="menu-btn" type="button" aria-label="Menu">☰</button>
+      <button class="hamburger" id="menu-btn" type="button" aria-label="Menu" aria-controls="menu" aria-expanded="false">☰</button>
       <div class="menu" id="menu">
         {% if g.user %}
           <a class="menu-item" href="{{ url_for('index') }}">{{ t('nav.home') }}</a>
@@ -40,7 +40,7 @@
           <a href="{{ url_for('set_lang', lang='en') }}" class="menu-link {{ 'on' if lang == 'en' }}">EN</a>
         </div>
         <button class="menu-item theme-toggle" id="theme-toggle" type="button"
-                data-label="{{ t('menu.theme') }}"></button>
+                data-label="{{ t('menu.theme') }}" aria-pressed="false"></button>
       </div>
     </div>
   </div>
@@ -55,6 +55,6 @@
   {% endwith %}
   {% block content %}{% endblock %}
 </main>
-<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js', v='2026.12.07') }}"></script>
 </body>
 </html>

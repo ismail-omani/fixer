@@ -1,16 +1,18 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="toolbar">
-  <form class="search" method="get" action="{{ url_for('completed' if mode == 'completed' else 'index') }}">
-    <input type="text" name="q" value="{{ q }}" placeholder="{{ t('index.search_placeholder') }}">
+  <form class="search" method="get" action="{{ url_for('completed' if mode == 'completed' else 'index') }}" role="search">
+    <input type="search" name="q" value="{{ q }}" placeholder="{{ t('index.search_placeholder') }}" aria-label="{{ t('index.search_placeholder') }}">
     <button type="submit" class="btn">{{ t('index.search_btn') }}</button>
   </form>
-  <a class="btn primary plus" href="{{ url_for('new_task') }}" title="{{ t('index.create') }}">+</a>
+  <a class="btn primary plus" href="{{ url_for('new_task') }}" title="{{ t('form.create_title') }}" aria-label="{{ t('form.create_title') }}">
+    <span aria-hidden="true">+</span><span class="create-label">{{ t('form.create_title') }}</span>
+  </a>
 </section>
 
 <div class="tabs">
-  <a href="{{ url_for('index') }}" class="{{ 'on' if mode == 'active' }}">{{ t('index.tab_active') }}</a>
-  <a href="{{ url_for('completed') }}" class="{{ 'on' if mode == 'completed' }}">{{ t('index.tab_completed') }}</a>
+  <a href="{{ url_for('index') }}" class="{{ 'on' if mode == 'active' }}" {% if mode == 'active' %}aria-current="page"{% endif %}>{{ t('index.tab_active') }}</a>
+  <a href="{{ url_for('completed') }}" class="{{ 'on' if mode == 'completed' }}" {% if mode == 'completed' %}aria-current="page"{% endif %}>{{ t('index.tab_completed') }}</a>
 </div>
 
 <div id="task-feed" data-mode="{{ mode }}">

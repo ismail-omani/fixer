@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ t('chat.with') }} {{ other_user.username }}{% endblock %}
+{% block body_class %}conversation-view{% endblock %}
 {% block content %}
 <div class="chat-page card" data-other="{{ other_user.username }}"
      data-last="{{ last_msg_id }}" data-csrf="{{ g.csrf }}">
@@ -8,7 +9,7 @@
     <a href="{{ url_for('profile', username=other_user.username) }}">{{ t('chat.with') }} {{ other_user.username }}</a>
   </div>
 
-  <div class="chat-thread" id="chat-thread">
+  <div class="chat-thread" id="chat-thread" role="log" aria-live="polite" aria-relevant="additions" aria-label="{{ t('chat.with') }} {{ other_user.username }}">
     {% for m in messages %}
       <div class="msg {{ 'mine' if m.mine }}" id="msg-{{ m.id }}">
         <div class="bubble">
@@ -28,17 +29,17 @@
 
   <form method="post" enctype="multipart/form-data" action="{{ url_for('chat_conversation', username=other_user.username) }}" class="chat-form" id="chat-form">
     <input type="hidden" name="csrf" value="{{ g.csrf }}">
-    <textarea name="body" id="chat-body" rows="2" placeholder="{{ t('chat.placeholder') }}" autocomplete="off"></textarea>
-    <div id="chat-err" class="chat-err" hidden></div>
+    <textarea name="body" id="chat-body" rows="2" placeholder="{{ t('chat.placeholder') }}" aria-label="{{ t('chat.placeholder') }}" autocomplete="off"></textarea>
+    <div id="chat-err" class="chat-err" role="alert" hidden></div>
     <div class="chat-tools">
       <label class="btn sm">{{ t('chat.attach') }}📎
         <input type="file" name="attachment" id="chat-file" hidden>
       </label>
       <span class="chat-file-chip" id="chat-file-chip" hidden>
         <span id="chat-file-name"></span>
-        <button type="button" class="chip-x" id="chat-file-clear" title="{{ t('chat.remove_file') }}">✕</button>
+        <button type="button" class="chip-x" id="chat-file-clear" title="{{ t('chat.remove_file') }}" aria-label="{{ t('chat.remove_file') }}">✕</button>
       </span>
-      <button type="submit" class="btn">{{ t('chat.send') }}</button>
+      <button type="submit" class="btn primary">{{ t('chat.send') }}</button>
     </div>
   </form>
 </div>

@@ -91,9 +91,9 @@
 {% endif %}
 
 <div class="tabs">
-  <a href="{{ url_for('profile', username=profile_user.username) }}?tab=inprogress" class="{{ 'on' if tab == 'inprogress' }}">{{ t('profile.tab_inprogress') }}</a>
-  <a href="{{ url_for('profile', username=profile_user.username) }}?tab=completed" class="{{ 'on' if tab == 'completed' }}">{{ t('profile.tab_completed') }}</a>
-  <a href="{{ url_for('profile', username=profile_user.username) }}?tab=posted" class="{{ 'on' if tab == 'posted' }}">{{ t('profile.tab_posted') }}</a>
+  <a href="{{ url_for('profile', username=profile_user.username) }}?tab=inprogress" class="{{ 'on' if tab == 'inprogress' }}" {% if tab == 'inprogress' %}aria-current="page"{% endif %}>{{ t('profile.tab_inprogress') }}</a>
+  <a href="{{ url_for('profile', username=profile_user.username) }}?tab=completed" class="{{ 'on' if tab == 'completed' }}" {% if tab == 'completed' %}aria-current="page"{% endif %}>{{ t('profile.tab_completed') }}</a>
+  <a href="{{ url_for('profile', username=profile_user.username) }}?tab=posted" class="{{ 'on' if tab == 'posted' }}" {% if tab == 'posted' %}aria-current="page"{% endif %}>{{ t('profile.tab_posted') }}</a>
 </div>
 
 {% if user_tasks %}

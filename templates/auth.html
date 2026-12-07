@@ -3,8 +3,8 @@
 {% block content %}
 <div class="auth">
   <div class="tabs">
-    <a href="{{ url_for('login') }}" class="{{ 'on' if mode == 'login' }}">{{ t('auth.tab_login') }}</a>
-    <a href="{{ url_for('register') }}" class="{{ 'on' if mode == 'register' }}">{{ t('auth.tab_register') }}</a>
+    <a href="{{ url_for('login') }}" class="{{ 'on' if mode == 'login' }}" {% if mode == 'login' %}aria-current="page"{% endif %}>{{ t('auth.tab_login') }}</a>
+    <a href="{{ url_for('register') }}" class="{{ 'on' if mode == 'register' }}" {% if mode == 'register' %}aria-current="page"{% endif %}>{{ t('auth.tab_register') }}</a>
   </div>
 
   {% if error %}<div class="flash err">{{ t(error) }}</div>{% endif %}
@@ -37,8 +37,8 @@
         <div class="contact-row">
           <input type="text" name="service" placeholder="{{ t('auth.service_placeholder') }}" required>
           <input type="text" name="contact" placeholder="{{ t('auth.contact_placeholder') }}" required>
-          <button type="button" class="btn sm plus" data-add title="{{ t('auth.add_contact_row') }}">＋</button>
-          <button type="button" class="btn sm minus hidden" data-remove title="{{ t('auth.remove_row') }}">−</button>
+          <button type="button" class="btn sm plus" data-add title="{{ t('auth.add_contact_row') }}" aria-label="{{ t('auth.add_contact_row') }}">＋</button>
+          <button type="button" class="btn sm minus hidden" data-remove title="{{ t('auth.remove_row') }}" aria-label="{{ t('auth.remove_row') }}">−</button>
         </div>
       </div>
     </fieldset>

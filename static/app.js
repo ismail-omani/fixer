@@ -13,7 +13,15 @@
       }
     }
 
-    dropzone.addEventListener("click", function () { input.click(); });
+    dropzone.addEventListener("click", function (e) {
+      if (e.target !== input) input.click();
+    });
+    dropzone.addEventListener("keydown", function (e) {
+      if ((e.key === "Enter" || e.key === " ") && e.target === dropzone) {
+        e.preventDefault();
+        input.click();
+      }
+    });
     input.addEventListener("change", render);
 
     ["dragenter", "dragover"].forEach(function (ev) {
@@ -86,15 +94,30 @@
     if (!themeBtn) return;
     var label = themeBtn.getAttribute("data-label") || "Theme";
     themeBtn.textContent = label + (currentTheme() === "dark" ? " ☀️" : " 🌙");
+    themeBtn.setAttribute("aria-pressed", currentTheme() === "dark" ? "true" : "false");
   }
 
   if (menuBtn && menu) {
+    function setMenu(open) {
+      menu.classList.toggle("open", open);
+      menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
     menuBtn.addEventListener("click", function (e) {
       e.stopPropagation();
-      menu.classList.toggle("open");
+      setMenu(!menu.classList.contains("open"));
+    });
+    menu.addEventListener("click", function (e) {
+      e.stopPropagation();
     });
     document.addEventListener("click", function () {
-      menu.classList.remove("open");
+      setMenu(false);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && menu.classList.contains("open")) {
+        setMenu(false);
+        menuBtn.focus();
+      }
     });
     if (themeBtn) {
       themeBtn.addEventListener("click", function (e) {
@@ -213,8 +236,11 @@
       return d.innerHTML;
     }
 
+    var motionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+
     function scrollToBottom(smooth) {
-      thread.scrollTo({ top: thread.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+      var allowSmooth = smooth && !(motionQuery && motionQuery.matches);
+      thread.scrollTo({ top: thread.scrollHeight, behavior: allowSmooth ? "smooth" : "auto" });
     }
 
     thread.addEventListener("scroll", function () {

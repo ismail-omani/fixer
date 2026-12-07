@@ -24,10 +24,10 @@
   {% endif %}
 
   <label>{{ t('form.files_label') }}</label>
-  <div class="dropzone" id="dropzone">
+  <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-controls="file-input" aria-label="{{ t('form.drop_hint') }}">
     <p>{{ t('form.drop_hint') }}</p>
     <input type="file" name="files" id="file-input" multiple>
-    <div class="file-list"></div>
+    <div class="file-list" aria-live="polite"></div>
   </div>
 
   <div class="actions">

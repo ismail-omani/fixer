@@ -6,7 +6,7 @@
      data-existing="{{ t('chat.existing_chat') }}"
      data-nofound="{{ t('chat.no_results') }}"
      data-send="{{ t('chat.send') }}">
-  <input type="text" id="user-search" class="search-input" placeholder="{{ t('chat.search_placeholder') }}">
+  <input type="search" id="user-search" class="search-input" placeholder="{{ t('chat.search_placeholder') }}" aria-label="{{ t('chat.search_placeholder') }}" autocomplete="off">
   <div id="user-results"></div>
   <div id="chat-convs">
     {% if convs %}
