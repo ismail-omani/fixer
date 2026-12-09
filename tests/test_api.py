@@ -237,6 +237,49 @@ class ApiV1Test(unittest.TestCase):
         blocked = self.client.post("/api/v1/auth/login", json={"username": "limited_user", "password": "secret1"})
         self.assertEqual(blocked.status_code, 429)
 
+    def test_sessions_and_all_required_notifications(self):
+        author = self.register("notify_author")
+        executor = self.register("notify_executor")
+
+        sessions = self.client.get("/api/v1/sessions", headers=self.headers(author))
+        self.assertEqual(sessions.status_code, 200)
+        first = sessions.get_json()["sessions"][0]
+        self.assertTrue(first["current"])
+        self.assertEqual(first["ip"], "127.0.0.1")
+        self.assertEqual(first["city"], "Локальная сеть")
+        self.assertGreaterEqual(first["duration_seconds"], 0)
+        self.assertEqual(first["kind"], "desktop")
+        self.assertNotIn(author, sessions.get_data(as_text=True))
+
+        author_notes = self.client.get("/api/v1/notifications", headers=self.headers(author)).get_json()["notifications"]
+        self.assertIn("notify.session_new", [n["key"] for n in author_notes])
+
+        task_id = self.client.post("/api/v1/tasks", headers=self.headers(author), json={"title": "Notify task"}).get_json()["task"]["id"]
+        self.client.post(f"/api/v1/tasks/{task_id}/respond", headers=self.headers(executor))
+        author_keys = [n["key"] for n in self.client.get("/api/v1/notifications", headers=self.headers(author)).get_json()["notifications"]]
+        self.assertIn("notify.respond", author_keys)
+        self.client.post(f"/api/v1/tasks/{task_id}/refuse", headers=self.headers(executor), json={"reason": "busy"})
+        author_keys = [n["key"] for n in self.client.get("/api/v1/notifications", headers=self.headers(author)).get_json()["notifications"]]
+        self.assertIn("notify.refuse_executor", author_keys)
+
+        second_task = self.client.post("/api/v1/tasks", headers=self.headers(author), json={"title": "Reject executor"}).get_json()["task"]["id"]
+        self.client.post(f"/api/v1/tasks/{second_task}/respond", headers=self.headers(executor))
+        self.client.post(f"/api/v1/tasks/{second_task}/refuse-executor", headers=self.headers(author), json={"reason": "other"})
+        executor_keys = [n["key"] for n in self.client.get("/api/v1/notifications", headers=self.headers(executor)).get_json()["notifications"]]
+        self.assertIn("notify.refuse_author", executor_keys)
+
+        self.client.post("/api/v1/chats/notify_executor/messages", headers=self.headers(author), data={"body": "notification"})
+        executor_keys = [n["key"] for n in self.client.get("/api/v1/notifications", headers=self.headers(executor)).get_json()["notifications"]]
+        self.assertIn("notify.message", executor_keys)
+
+        second_login = self.client.post("/api/v1/auth/login", json={"username": "notify_author", "password": "secret1"}, headers={"X-Device-Name": "Second Linux"})
+        second_token = second_login.get_json()["token"]
+        rows = self.client.get("/api/v1/sessions", headers=self.headers(second_token)).get_json()["sessions"]
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(sum(1 for row in rows if row["current"]), 1)
+        self.assertTrue(rows[0]["current"])
+        self.assertEqual(rows[0]["device"], "Second Linux")
+
 
 if __name__ == "__main__":
     unittest.main()

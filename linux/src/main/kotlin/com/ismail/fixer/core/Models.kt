@@ -63,6 +63,7 @@ data class AppNotification(
             "notify.complete_accepted" -> "Завершение задания «$title» подтверждено"
             "notify.complete_rejected" -> "Запрос на завершение задания «$title» отклонён"
             "notify.message" -> "$user: $body"
+            "notify.session_new" -> "Новая сессия аккаунта: ${params["device"].orEmpty()}, ${params["ip"].orEmpty()}, ${params["city"].orEmpty()}"
             else -> params.values.joinToString(" ").ifBlank { "Новое уведомление" }
         }
     }
@@ -98,6 +99,19 @@ data class NotificationsPage(
 )
 
 data class BinaryData(val bytes: ByteArray, val contentType: String)
+
+data class SessionInfo(
+    val id: String,
+    val kind: String,
+    val device: String,
+    val ip: String,
+    val city: String,
+    val createdAt: String,
+    val lastActiveAt: String,
+    val durationSeconds: Long,
+    val durationText: String,
+    val current: Boolean,
+)
 
 data class ReleaseAsset(val name: String, val url: String, val updatedAt: String)
 data class ReleaseInfo(

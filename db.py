@@ -79,8 +79,29 @@ def get_db():
 def init_db():
     conn = get_db()
     conn.executescript(SCHEMA)
+    # CREATE TABLE IF NOT EXISTS does not add columns to existing databases.
+    # These additive migrations keep existing PythonAnywhere data intact.
+    _ensure_columns(conn, "sessions", {
+        "ip_address": "TEXT",
+        "user_agent": "TEXT",
+        "device_name": "TEXT",
+        "city": "TEXT",
+        "last_seen_at": "TEXT",
+    })
+    _ensure_columns(conn, "api_tokens", {
+        "ip_address": "TEXT",
+        "user_agent": "TEXT",
+        "city": "TEXT",
+    })
     conn.commit()
     conn.close()
+
+
+def _ensure_columns(conn, table, columns):
+    existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    for name, kind in columns.items():
+        if name not in existing:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
 
 
 def get_user_id(username):

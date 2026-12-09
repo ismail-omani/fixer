@@ -60,6 +60,7 @@ X-Device-Name: Fixer Linux
 | PUT | `/users/me/contacts` | Заменить список контактов |
 | POST | `/users/me/avatar` | Загрузить `avatar` |
 | DELETE | `/users/me/avatar` | Удалить аватар |
+| GET | `/sessions` | Активные сессии: устройство, IP, город, длительность, текущая |
 | GET | `/notifications` | Уведомления и счётчики |
 | POST | `/notifications/{id}/read` | Прочитать одно |
 | POST | `/notifications/read-all` | Прочитать все |

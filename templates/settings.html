@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ t('settings.title') }} — {{ t('site.name') }}{% endblock %}
+{% block content %}
+<h1>{{ t('settings.title') }}</h1>
+<section class="card">
+  <div class="notif-head">
+    <div>
+      <h3>{{ t('settings.sessions') }}</h3>
+      <p class="muted">{{ t('settings.sessions_hint') }}</p>
+    </div>
+  </div>
+  {% if sessions %}
+    <div class="session-list">
+      {% for s in sessions %}
+      <article class="session-item {{ 'current' if s.current }}">
+        <div class="session-title">
+          <strong>{{ s.device }}</strong>
+          {% if s.current %}<span class="pill free">{{ t('settings.current') }}</span>{% endif %}
+          <span class="pill">{{ t('settings.' ~ s.kind) }}</span>
+        </div>
+        <dl class="session-details">
+          <div><dt>{{ t('settings.ip') }}</dt><dd>{{ s.ip }}</dd></div>
+          <div><dt>{{ t('settings.city') }}</dt><dd>{{ s.city }}</dd></div>
+          <div><dt>{{ t('settings.duration') }}</dt><dd>{{ duration(s.duration_seconds) }}</dd></div>
+          <div><dt>{{ t('settings.last_active') }}</dt><dd>{{ s.last_active_at.replace('T', ' ')[:16] }}</dd></div>
+        </dl>
+      </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">{{ t('settings.empty') }}</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -8,6 +8,8 @@ from datetime import datetime, timedelta, timezone
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
+import geo
+import users
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{1,32}$")
 SESSION_TTL_DAYS = 30
@@ -62,16 +64,22 @@ def authenticate(username, password):
     return row
 
 
-def create_session(user_id):
+def create_session(user_id, ip_address="", user_agent="", device_name=""):
     sid = secrets.token_urlsafe(48)
     csrf = secrets.token_urlsafe(32)
+    device = device_name.strip()[:120] or describe_device(user_agent)
+    city = geo.city_for_ip(ip_address)
+    created = _iso(_now())
     conn = db.get_db()
     conn.execute(
-        "INSERT INTO sessions (token, csrf, user_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
-        (sid, csrf, user_id, _iso(_now()), _iso(_now() + timedelta(days=SESSION_TTL_DAYS))),
+        "INSERT INTO sessions (token, csrf, user_id, created_at, expires_at, ip_address, "
+        "user_agent, device_name, city, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (sid, csrf, user_id, created, _iso(_now() + timedelta(days=SESSION_TTL_DAYS)),
+         (ip_address or "")[:100], (user_agent or "")[:400], device, city, created),
     )
     conn.commit()
     conn.close()
+    users.add_notification(user_id, "notify.session_new", ip=(ip_address or "Неизвестно"), device=device, city=city)
     return sid, csrf
 
 
@@ -84,11 +92,19 @@ def load_session(sid):
         "FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?",
         (sid,),
     ).fetchone()
-    conn.close()
     if not row:
+        conn.close()
         return None
     if row["expires_at"] < _iso(_now()):
+        conn.close()
         return None
+    conn.execute(
+        "UPDATE sessions SET last_seen_at = ? WHERE token = ? "
+        "AND (last_seen_at IS NULL OR last_seen_at < ?)",
+        (_iso(_now()), sid, _iso(_now() - timedelta(minutes=5))),
+    )
+    conn.commit()
+    conn.close()
     return {"id": row["uid"], "username": row["username"], "csrf": row["csrf"]}
 
 
@@ -130,17 +146,20 @@ def _api_token_hash(token):
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def create_api_token(user_id, device_name="Linux"):
+def create_api_token(user_id, device_name="Linux", ip_address="", user_agent=""):
     token = secrets.token_urlsafe(48)
     name = (device_name or "Linux").strip()[:80] or "Linux"
+    city = geo.city_for_ip(ip_address)
     conn = db.get_db()
     conn.execute(
-        "INSERT INTO api_tokens (token_hash, user_id, device_name, created_at, last_used_at) "
-        "VALUES (?, ?, ?, ?, ?)",
-        (_api_token_hash(token), user_id, name, _iso(_now()), _iso(_now())),
+        "INSERT INTO api_tokens (token_hash, user_id, device_name, created_at, last_used_at, "
+        "ip_address, user_agent, city) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (_api_token_hash(token), user_id, name, _iso(_now()), _iso(_now()),
+         (ip_address or "")[:100], (user_agent or "")[:400], city),
     )
     conn.commit()
     conn.close()
+    users.add_notification(user_id, "notify.session_new", ip=(ip_address or "Неизвестно"), device=name, city=city)
     return token
 
 
@@ -207,3 +226,101 @@ def clear_login_failures(ip):
     conn.execute("DELETE FROM login_attempts WHERE ip = ?", (ip,))
     conn.commit()
     conn.close()
+
+
+# ---------- session metadata and listing ----------
+
+def describe_device(user_agent):
+    ua = (user_agent or "").lower()
+    if "fixer/" in ua:
+        return "Fixer Desktop · Linux"
+    if "android" in ua:
+        system = "Android"
+    elif "windows" in ua:
+        system = "Windows"
+    elif "iphone" in ua or "ipad" in ua:
+        system = "iOS"
+    elif "mac os" in ua or "macintosh" in ua:
+        system = "macOS"
+    elif "linux" in ua:
+        system = "Linux"
+    else:
+        system = "Неизвестная ОС"
+    if "firefox" in ua:
+        browser = "Firefox"
+    elif "edg" in ua:
+        browser = "Edge"
+    elif "chrome" in ua or "chromium" in ua:
+        browser = "Chrome"
+    elif "safari" in ua:
+        browser = "Safari"
+    else:
+        browser = "Браузер"
+    return f"{browser} · {system}"
+
+
+def format_duration(seconds, lang="ru"):
+    seconds = max(0, int(seconds or 0))
+    if seconds < 60:
+        return "меньше минуты" if lang == "ru" else "less than a minute"
+    minutes = seconds // 60
+    if minutes < 60:
+        return f"{minutes} мин" if lang == "ru" else f"{minutes} min"
+    hours = minutes // 60
+    if hours < 48:
+        return f"{hours} ч" if lang == "ru" else f"{hours} h"
+    days = hours // 24
+    return f"{days} дн" if lang == "ru" else f"{days} d"
+
+
+def list_sessions(user_id, current_sid="", current_api_token_id=None):
+    """Return active browser and native-client sessions without exposing tokens."""
+    now_dt = _now()
+    now = _iso(now_dt)
+    result = []
+    conn = db.get_db()
+    web_rows = conn.execute(
+        "SELECT * FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC",
+        (user_id, now),
+    ).fetchall()
+    api_rows = conn.execute(
+        "SELECT * FROM api_tokens WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at DESC",
+        (user_id,),
+    ).fetchall()
+    conn.close()
+
+    for row in web_rows:
+        created = row["created_at"]
+        seconds = max(0, int((now_dt - datetime.fromisoformat(created)).total_seconds()))
+        result.append({
+            "id": "web-" + hashlib.sha256(row["token"].encode("utf-8")).hexdigest()[:16],
+            "kind": "web",
+            "device": row["device_name"] or describe_device(row["user_agent"]),
+            "ip": row["ip_address"] or "Неизвестно",
+            "city": row["city"] or "Не определён",
+            "created_at": created,
+            "last_active_at": row["last_seen_at"] or created,
+            "duration_seconds": seconds,
+            "duration_text": format_duration(seconds),
+            "current": bool(current_sid) and row["token"] == current_sid,
+        })
+    for row in api_rows:
+        created = row["created_at"]
+        seconds = max(0, int((now_dt - datetime.fromisoformat(created)).total_seconds()))
+        result.append({
+            "id": f"api-{row['id']}",
+            "kind": "desktop",
+            "device": row["device_name"] or "Fixer Desktop",
+            "ip": row["ip_address"] or "Неизвестно",
+            "city": row["city"] or "Не определён",
+            "created_at": created,
+            "last_active_at": row["last_used_at"] or created,
+            "duration_seconds": seconds,
+            "duration_text": format_duration(seconds),
+            "current": current_api_token_id == row["id"],
+        })
+    result.sort(key=lambda item: (not item["current"], item["created_at"]), reverse=False)
+    # Newest first among non-current sessions; current is always first.
+    current = [item for item in result if item["current"]]
+    others = sorted((item for item in result if not item["current"]), key=lambda item: item["created_at"], reverse=True)
+    return current + others

@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import com.ismail.fixer.FixerAppState
 import com.ismail.fixer.core.ApiResult
 import com.ismail.fixer.core.AppNotification
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 @Composable
@@ -47,18 +49,20 @@ fun NotificationsScreen(app: FixerAppState) {
     var error by remember { mutableStateOf<String?>(null) }
     var actionError by remember { mutableStateOf<String?>(null) }
 
-    fun load() {
-        loading = true
-        error = null
+    fun load(silent: Boolean = false) {
+        if (!silent) {
+            loading = true
+            error = null
+        }
         scope.launch {
             when (val result = app.api.notifications()) {
                 is ApiResult.Success -> {
                     notifications = result.value.notifications
                     unread = result.value.unread
                 }
-                else -> error = resultMessage(result)
+                else -> if (!silent) error = resultMessage(result)
             }
-            loading = false
+            if (!silent) loading = false
         }
     }
 
@@ -71,7 +75,13 @@ fun NotificationsScreen(app: FixerAppState) {
         }
     }
 
-    LaunchedEffect(Unit) { load() }
+    LaunchedEffect(Unit) {
+        load()
+        while (isActive) {
+            delay(10_000)
+            load(silent = true)
+        }
+    }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         ScreenTitle("Уведомления", if (unread > 0) "Непрочитанных: $unread" else "Все уведомления прочитаны") {
@@ -80,7 +90,7 @@ fun NotificationsScreen(app: FixerAppState) {
                     Icon(Icons.Default.Done, null)
                     Text("Прочитать все", Modifier.padding(start = 6.dp))
                 }
-                OutlinedButton(onClick = ::load, enabled = !loading) { Text("Обновить") }
+                OutlinedButton(onClick = { load() }, enabled = !loading) { Text("Обновить") }
             }
         }
         actionError?.let {
@@ -90,7 +100,7 @@ fun NotificationsScreen(app: FixerAppState) {
         Box(Modifier.weight(1f)) {
             when {
                 loading -> LoadingPane("Загружаем уведомления…")
-                error != null -> ErrorPane(error!!, ::load) { app.showProxyDialog = true }
+                error != null -> ErrorPane(error!!, { load() }) { app.showProxyDialog = true }
                 notifications.isEmpty() -> EmptyPane("Уведомлений пока нет", "Отклики и новые сообщения появятся здесь")
                 else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(notifications, key = { it.id }) { notification ->

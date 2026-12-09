@@ -9,6 +9,7 @@ STRINGS = {
     "nav.logout": {"ru": "Выйти", "en": "Logout"},
     "nav.login": {"ru": "Войти", "en": "Log in"},
     "nav.top": {"ru": "Топ", "en": "Top"},
+    "nav.settings": {"ru": "Настройки", "en": "Settings"},
 
     "auth.tab_login": {"ru": "Вход", "en": "Login"},
     "auth.tab_register": {"ru": "Регистрация", "en": "Register"},
@@ -130,6 +131,7 @@ STRINGS = {
     "notify.complete_accepted": {"ru": "Завершение задания «{title}» подтверждено", "en": "Completion of task \"{title}\" was confirmed"},
     "notify.complete_rejected": {"ru": "Запрос на завершение задания «{title}» отклонён", "en": "The completion request for \"{title}\" was rejected"},
     "notify.message": {"ru": "{user}: {body}", "en": "{user}: {body}"},
+    "notify.session_new": {"ru": "Новая сессия аккаунта: {device}, {ip}, {city}", "en": "New account session: {device}, {ip}, {city}"},
 
     "chat.title": {"ru": "Чаты", "en": "Messages"},
     "chat.empty": {"ru": "Диалогов пока нет. Напишите первому из чьего-нибудь профиля!", "en": "No conversations yet. Write to someone from their profile!"},
@@ -150,6 +152,19 @@ STRINGS = {
     "top.empty": {"ru": "Пока нет завершённых заданий", "en": "No completed tasks yet"},
     "top.completed": {"ru": "Завершено", "en": "Completed"},
     "top.inprogress": {"ru": "В работе", "en": "In progress"},
+
+    "settings.title": {"ru": "Настройки", "en": "Settings"},
+    "settings.sessions": {"ru": "Сессии аккаунта", "en": "Account sessions"},
+    "settings.sessions_hint": {"ru": "Активные входы на сайте и в desktop-приложении", "en": "Active sign-ins on the website and in the desktop app"},
+    "settings.current": {"ru": "Текущая сессия", "en": "Current session"},
+    "settings.device": {"ru": "Устройство", "en": "Device"},
+    "settings.ip": {"ru": "IP-адрес", "en": "IP address"},
+    "settings.city": {"ru": "Город", "en": "City"},
+    "settings.duration": {"ru": "Длительность", "en": "Duration"},
+    "settings.last_active": {"ru": "Последняя активность", "en": "Last active"},
+    "settings.web": {"ru": "Сайт", "en": "Website"},
+    "settings.desktop": {"ru": "Desktop", "en": "Desktop"},
+    "settings.empty": {"ru": "Активных сессий не найдено", "en": "No active sessions found"},
 
     "menu.theme": {"ru": "Тема", "en": "Theme"},
 }

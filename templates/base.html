@@ -12,7 +12,7 @@
       document.documentElement.dataset.theme = t;
     })();
   </script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='2026.12.07') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='2026.12.09') }}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
 <header class="topbar">
@@ -29,6 +29,7 @@
           <a class="menu-item" href="{{ url_for('profile', username=g.user['username']) }}">
             {{ t('nav.profile') }}{% if unread %}<span class="badge">{{ unread }}</span>{% endif %}
           </a>
+          <a class="menu-item" href="{{ url_for('settings') }}">{{ t('nav.settings') }}</a>
           <form method="post" action="{{ url_for('logout') }}" class="menu-item">
             <input type="hidden" name="csrf" value="{{ g.csrf }}">
             <button class="link-btn" type="submit">{{ t('nav.logout') }}</button>
@@ -55,6 +56,6 @@
   {% endwith %}
   {% block content %}{% endblock %}
 </main>
-<script src="{{ url_for('static', filename='app.js', v='2026.12.07') }}"></script>
+<script src="{{ url_for('static', filename='app.js', v='2026.12.09') }}"></script>
 </body>
 </html>

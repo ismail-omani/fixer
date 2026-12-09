@@ -14,15 +14,18 @@ import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +37,7 @@ import com.ismail.fixer.Fixer
 import com.ismail.fixer.FixerAppState
 import com.ismail.fixer.core.ApiResult
 import com.ismail.fixer.core.SelfUpdater
+import com.ismail.fixer.core.SessionInfo
 import com.ismail.fixer.core.UpdateCheck
 import com.ismail.fixer.core.UserMessages
 import kotlinx.coroutines.launch
@@ -46,6 +50,23 @@ fun SettingsScreen(app: FixerAppState) {
     var installing by remember { mutableStateOf(false) }
     var update by remember { mutableStateOf<UpdateCheck?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
+    var sessions by remember { mutableStateOf<List<SessionInfo>>(emptyList()) }
+    var sessionsLoading by remember { mutableStateOf(true) }
+    var sessionsError by remember { mutableStateOf<String?>(null) }
+
+    fun loadSessions() {
+        sessionsLoading = true
+        sessionsError = null
+        scope.launch {
+            when (val result = app.api.sessions()) {
+                is ApiResult.Success -> sessions = result.value
+                else -> sessionsError = resultMessage(result)
+            }
+            sessionsLoading = false
+        }
+    }
+
+    LaunchedEffect(Unit) { loadSessions() }
 
     fun checkUpdates() {
         if (checking) return
@@ -87,6 +108,34 @@ fun SettingsScreen(app: FixerAppState) {
                 OutlinedButton(onClick = { app.showProxyDialog = true }) {
                     Icon(Icons.Default.Settings, null)
                     Text("Изменить прокси", Modifier.padding(start = 6.dp))
+                }
+            }
+        }
+
+        Card(Modifier.fillMaxWidth(), colors = fixerCardColors()) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Сессии аккаунта", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Активные входы на сайте и в приложении",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    OutlinedButton(onClick = ::loadSessions, enabled = !sessionsLoading) { Text("Обновить") }
+                }
+                when {
+                    sessionsLoading -> CircularProgressIndicator()
+                    sessionsError != null -> {
+                        InlineError(sessionsError!!)
+                        Row {
+                            TextButton(onClick = ::loadSessions) { Text("Повторить") }
+                            TextButton(onClick = { app.showProxyDialog = true }) { Text("Настройки прокси") }
+                        }
+                    }
+                    sessions.isEmpty() -> Text("Активных сессий не найдено")
+                    else -> sessions.forEach { session -> SessionCard(session) }
                 }
             }
         }
@@ -147,6 +196,34 @@ fun SettingsScreen(app: FixerAppState) {
                     Text("Выйти из аккаунта", Modifier.padding(start = 6.dp))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SessionCard(session: SessionInfo) {
+    Surface(
+        color = if (session.current) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(
+                    session.device,
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                if (session.current) Badge { Text("Текущая сессия") }
+            }
+            Text("Тип: ${if (session.kind == "desktop") "Desktop" else "Сайт"}")
+            Text("IP: ${session.ip} · Город: ${session.city}")
+            Text("Длительность: ${session.durationText}")
+            Text(
+                "Последняя активность: ${formatDate(session.lastActiveAt)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

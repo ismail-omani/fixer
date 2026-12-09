@@ -182,7 +182,7 @@ def login():
                 old_sid = request.cookies.get("sid")
                 if old_sid:
                     auth.delete_session(old_sid)
-                sid, _csrf = auth.create_session(row["id"])
+                sid, _csrf = auth.create_session(row["id"], request.remote_addr, request.headers.get("User-Agent", ""))
                 resp = auth.set_cookie(redirect(url_for("index")), sid)
                 return resp
     return render_template("auth.html", mode="login", error=error)
@@ -215,7 +215,7 @@ def register():
                 error = res
             else:
                 users.write_contacts(username, contacts)
-                sid, _csrf = auth.create_session(res)
+                sid, _csrf = auth.create_session(res, request.remote_addr, request.headers.get("User-Agent", ""))
                 resp = auth.set_cookie(redirect(url_for("index")), sid)
                 return resp
     return render_template("auth.html", mode="register", error=error)
@@ -504,6 +504,19 @@ def remove_contact(username):
     users.write_contacts(username, contacts)
     flash("profile.contact_removed")
     return redirect(url_for("profile", username=username))
+
+
+# ---------- settings and sessions ----------
+
+@app.route("/settings")
+@login_required
+def settings():
+    rows = auth.list_sessions(g.user["id"], current_sid=request.cookies.get("sid", ""))
+    return render_template(
+        "settings.html",
+        sessions=rows,
+        duration=lambda seconds: auth.format_duration(seconds, get_lang()),
+    )
 
 
 # ---------- notifications ----------

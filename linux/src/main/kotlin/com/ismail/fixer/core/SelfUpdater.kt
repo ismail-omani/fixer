@@ -160,7 +160,7 @@ class SelfUpdater(private val api: FixerApi) {
     }
 
     companion object {
-        const val APP_VERSION = "1.0.2"
+        const val APP_VERSION = "1.0.3"
         const val RELEASE_PAGE = "https://github.com/ismail-omani/fixer/releases/latest"
     }
 }

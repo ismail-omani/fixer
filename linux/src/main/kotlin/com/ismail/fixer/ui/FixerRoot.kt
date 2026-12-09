@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Badge
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -32,6 +33,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +47,9 @@ import androidx.compose.ui.unit.sp
 import com.ismail.fixer.AppSection
 import com.ismail.fixer.AppStage
 import com.ismail.fixer.FixerAppState
+import com.ismail.fixer.core.ApiResult
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 @Composable
 fun FixerRoot(app: FixerAppState) {
@@ -76,6 +81,19 @@ fun FixerRoot(app: FixerAppState) {
 private fun MainShell(app: FixerAppState) {
     var menuOpen by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
+
+    LaunchedEffect(Unit) {
+        while (isActive) {
+            when (val result = app.api.notifications()) {
+                is ApiResult.Success -> {
+                    app.unreadNotifications = result.value.unread
+                    app.unreadChats = result.value.chatUnread
+                }
+                else -> Unit
+            }
+            delay(10_000)
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(colors.background)) {
         Surface(color = colors.surface, shadowElevation = 2.dp) {
@@ -132,7 +150,14 @@ private fun MainShell(app: FixerAppState) {
                                     text = { Text(title) },
                                     leadingIcon = { Icon(icon, null) },
                                     trailingIcon = {
-                                        if (app.section == section) {
+                                        val count = when (section) {
+                                            AppSection.CHATS -> app.unreadChats
+                                            AppSection.NOTIFICATIONS -> app.unreadNotifications
+                                            else -> 0
+                                        }
+                                        if (count > 0) {
+                                            Badge { Text(if (count > 99) "99+" else count.toString()) }
+                                        } else if (app.section == section) {
                                             Icon(Icons.Default.Check, null, tint = colors.primary)
                                         }
                                     },

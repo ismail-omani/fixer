@@ -61,7 +61,7 @@ def require_auth(fn):
         row = auth.load_api_token(token)
         if not row:
             return _error("errors.invalid_credentials", 401, "Authentication required" if _lang() == "en" else "Требуется вход в аккаунт")
-        g.api_user = {"id": row["id"], "username": row["username"]}
+        g.api_user = {"id": row["id"], "username": row["username"], "token_id": row["token_id"]}
         g.api_token = token
         return fn(*args, **kwargs)
     return wrapper
@@ -103,7 +103,7 @@ def api_login():
         return _error("errors.invalid_credentials", 401)
     auth.clear_login_failures(ip)
     device = request.headers.get("X-Device-Name", "Linux")
-    token = auth.create_api_token(row["id"], device)
+    token = auth.create_api_token(row["id"], device, request.remote_addr, request.headers.get("User-Agent", ""))
     return jsonify({"token": token, "user": _public_user(row)})
 
 
@@ -131,7 +131,7 @@ def api_register():
         return _error(result, 409 if result == "errors.username_taken" else 400)
     users.write_contacts(username, contacts)
     device = request.headers.get("X-Device-Name", "Linux")
-    token = auth.create_api_token(result, device)
+    token = auth.create_api_token(result, device, request.remote_addr, request.headers.get("User-Agent", ""))
     row = db.get_user(username)
     return jsonify({"token": token, "user": _public_user(row)}), 201
 
@@ -415,7 +415,17 @@ def api_avatar_delete():
     return jsonify({"ok": True})
 
 
-# ---------- notifications ----------
+# ---------- sessions and notifications ----------
+
+@bp.get("/sessions")
+@require_auth
+def api_sessions():
+    rows = auth.list_sessions(
+        g.api_user["id"],
+        current_api_token_id=g.api_user["token_id"],
+    )
+    return jsonify({"sessions": rows})
+
 
 @bp.get("/notifications")
 @require_auth

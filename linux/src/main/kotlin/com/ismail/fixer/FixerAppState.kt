@@ -30,6 +30,8 @@ class FixerAppState {
         private set
     var profileUsername by mutableStateOf<String?>(null)
     var chatUsername by mutableStateOf<String?>(null)
+    var unreadNotifications by mutableStateOf(0)
+    var unreadChats by mutableStateOf(0)
     var proxySettings by mutableStateOf(storage.proxy)
         private set
     var showProxyDialog by mutableStateOf(false)

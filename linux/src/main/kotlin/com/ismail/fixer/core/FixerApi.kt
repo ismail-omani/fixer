@@ -195,6 +195,25 @@ class FixerApi(
         Request.Builder().url(endpoint("users/$username/avatar")).get(), authenticated = true,
     )
 
+    suspend fun sessions(): ApiResult<List<SessionInfo>> = json(
+        Request.Builder().url(endpoint("sessions")).get(),
+    ) { root ->
+        root.optJSONArray("sessions").objectList { item ->
+            SessionInfo(
+                id = item.string("id"),
+                kind = item.string("kind"),
+                device = item.string("device"),
+                ip = item.string("ip"),
+                city = item.string("city"),
+                createdAt = item.string("created_at"),
+                lastActiveAt = item.string("last_active_at"),
+                durationSeconds = item.optLong("duration_seconds"),
+                durationText = item.string("duration_text"),
+                current = item.optBoolean("current"),
+            )
+        }
+    }
+
     suspend fun notifications(): ApiResult<NotificationsPage> = json(
         Request.Builder().url(endpoint("notifications")).get(),
     ) { root ->
