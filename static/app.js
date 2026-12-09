@@ -214,6 +214,43 @@
     setTimeout(pollFeed, 5000);
   }
 
+  // ---------- live notifications (badges + profile list, every 10s) ----------
+  var notifBadge = document.getElementById("notif-unread-badge");
+  var chatUnreadBadge = document.getElementById("chat-unread-badge");
+  if (notifBadge && chatUnreadBadge) {
+    function updateBadge(element, count) {
+      var value = Math.max(0, Number(count) || 0);
+      element.textContent = value > 99 ? "99+" : String(value);
+      element.hidden = value === 0;
+    }
+
+    function pollNotifications() {
+      var card = document.querySelector(".notifications");
+      var requests = [fetch("/notifications/summary")];
+      if (card) requests.push(fetch("/notifications/feed"));
+      Promise.all(requests).then(function (responses) {
+        if (!responses[0].ok) throw new Error("offline");
+        return Promise.all([
+          responses[0].json(),
+          card ? responses[1].text() : Promise.resolve(null),
+        ]);
+      }).then(function (parts) {
+        var data = parts[0];
+        updateBadge(notifBadge, data.unread);
+        updateBadge(chatUnreadBadge, data.chat_unread);
+        var currentCard = document.querySelector(".notifications");
+        if (currentCard && parts[1] !== null && currentCard.innerHTML !== parts[1]) {
+          currentCard.innerHTML = parts[1];
+        }
+      }).catch(function () {
+        // Network errors are retried silently on the next interval.
+      }).then(function () {
+        setTimeout(pollNotifications, 10000);
+      });
+    }
+    setTimeout(pollNotifications, 10000);
+  }
+
   // ---------- chat conversation ----------
   var chatPage = document.querySelector(".chat-page");
   if (chatPage) {

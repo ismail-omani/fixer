@@ -521,6 +521,29 @@ def settings():
 
 # ---------- notifications ----------
 
+@app.route("/notifications/summary")
+@login_required
+def notif_summary():
+    resp = make_response({
+        "unread": users.unread_count(g.user["id"]),
+        "chat_unread": chat.total_unread(g.user["id"]),
+    })
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.route("/notifications/feed")
+@login_required
+def notif_feed():
+    resp = make_response(render_template(
+        "_notifications.html",
+        notifications=users.notifications_for(g.user["id"]),
+        unread=users.unread_count(g.user["id"]),
+    ))
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
 @app.route("/notifications/mark-read", methods=["POST"])
 @login_required
 @csrf_protect

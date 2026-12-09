@@ -12,7 +12,8 @@
 - отклики, отказ от исполнения и подтверждение выполнения;
 - рейтинг лучших исполнителей;
 - личные сообщения и вложения;
-- уведомления, русский и английский интерфейс, светлая и тёмная темы;
+- автоматически обновляемые уведомления и счётчики;
+- русский и английский интерфейс, светлая и тёмная темы;
 - адаптивный интерфейс для телефона и компьютера;
 - JSON API `/api/v1` для нативных клиентов.
 
@@ -51,14 +52,14 @@ chmod +x install.sh
 Скачайте AppImage из релиза:
 
 ```bash
-chmod +x fixer-1.0.3-x86_64.AppImage
-./fixer-1.0.3-x86_64.AppImage
+chmod +x fixer-1.0.4-x86_64.AppImage
+./fixer-1.0.4-x86_64.AppImage
 ```
 
 Если в системе нет FUSE:
 
 ```bash
-./fixer-1.0.3-x86_64.AppImage --appimage-extract-and-run
+./fixer-1.0.4-x86_64.AppImage --appimage-extract-and-run
 ```
 
 Для работы готового AppImage Java не требуется.
@@ -134,7 +135,7 @@ python -m unittest discover -s tests -v
 ./appimage.sh
 ```
 
-Результат: `dist/fixer-1.0.3-x86_64.AppImage`.
+Результат: `dist/fixer-1.0.4-x86_64.AppImage`.
 
 ## Обновление сайта на PythonAnywhere
 

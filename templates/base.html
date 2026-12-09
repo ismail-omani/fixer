@@ -12,7 +12,7 @@
       document.documentElement.dataset.theme = t;
     })();
   </script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='2026.12.09') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='2026.12.09.2') }}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
 <header class="topbar">
@@ -24,10 +24,10 @@
         {% if g.user %}
           <a class="menu-item" href="{{ url_for('index') }}">{{ t('nav.home') }}</a>
           <a class="menu-item" href="{{ url_for('new_task') }}">{{ t('nav.new_task') }}</a>
-          <a class="menu-item" href="{{ url_for('chat_list') }}">{{ t('nav.chat') }}{% if chat_unread %}<span class="badge">{{ chat_unread }}</span>{% endif %}</a>
+          <a class="menu-item" href="{{ url_for('chat_list') }}">{{ t('nav.chat') }}<span class="badge" id="chat-unread-badge" {% if not chat_unread %}hidden{% endif %}>{{ chat_unread }}</span></a>
           <a class="menu-item" href="{{ url_for('top') }}">{{ t('nav.top') }}</a>
           <a class="menu-item" href="{{ url_for('profile', username=g.user['username']) }}">
-            {{ t('nav.profile') }}{% if unread %}<span class="badge">{{ unread }}</span>{% endif %}
+            {{ t('nav.profile') }}<span class="badge" id="notif-unread-badge" {% if not unread %}hidden{% endif %}>{{ unread }}</span>
           </a>
           <a class="menu-item" href="{{ url_for('settings') }}">{{ t('nav.settings') }}</a>
           <form method="post" action="{{ url_for('logout') }}" class="menu-item">
@@ -56,6 +56,6 @@
   {% endwith %}
   {% block content %}{% endblock %}
 </main>
-<script src="{{ url_for('static', filename='app.js', v='2026.12.09') }}"></script>
+<script src="{{ url_for('static', filename='app.js', v='2026.12.09.2') }}"></script>
 </body>
 </html>

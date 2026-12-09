@@ -53,40 +53,8 @@
   {% endfor %}
 </div>
 
-<div class="card notifications">
-  <div class="notif-head">
-    <h3>{{ t('profile.notifications') }} ({{ unread }})</h3>
-    {% if notifications %}
-    <form method="post" action="{{ url_for('notif_mark_all_read') }}" class="inline">
-      <input type="hidden" name="csrf" value="{{ g.csrf }}">
-      <button type="submit" class="link-btn">{{ t('profile.mark_all_read') }}</button>
-    </form>
-    {% endif %}
-  </div>
-  {% if notifications %}
-    <ul class="notif-list">
-      {% for n in notifications %}
-      <li class="{{ 'unread' if not n.is_read }}">
-        <span class="grow">{{ t(n.key, **n.params) }}</span>
-        <span class="muted">{{ n.created_at }}</span>
-        {% if not n.is_read %}
-        <form method="post" action="{{ url_for('notif_mark_read') }}" class="inline">
-          <input type="hidden" name="csrf" value="{{ g.csrf }}">
-          <input type="hidden" name="id" value="{{ n.id }}">
-          <button type="submit" class="link-btn">{{ t('profile.mark_read') }}</button>
-        </form>
-        {% endif %}
-        <form method="post" action="{{ url_for('notif_delete') }}" class="inline">
-          <input type="hidden" name="csrf" value="{{ g.csrf }}">
-          <input type="hidden" name="id" value="{{ n.id }}">
-          <button type="submit" class="link-btn danger-txt">{{ t('profile.delete_n') }}</button>
-        </form>
-      </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p class="muted">{{ t('profile.no_notifications') }}</p>
-  {% endif %}
+<div class="card notifications" aria-live="polite">
+  {% include "_notifications.html" %}
 </div>
 {% endif %}
 
