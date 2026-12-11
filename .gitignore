@@ -8,6 +8,8 @@ u/
 chat_files/
 *.pyc
 notes.md
+*.docx
+*.pptx
 
 # Android
 android/.gradle/
